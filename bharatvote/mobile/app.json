@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "BharatVote",
+    "slug": "bharatvote",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#142B4A"
+      }
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
+  }
+}
