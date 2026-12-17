@@ -10,7 +10,6 @@ function resolveDevHostOrigin(): string {
     return envUrl.replace(/\/api\/?$/, '');
   }
 
-  // Extract the Metro bundler host IP (works automatically on physical phones via Expo Go)
   const hostUri =
     Constants.expoConfig?.hostUri ||
     (Constants as any).manifest2?.extra?.expoGo?.debuggerHost ||
@@ -34,15 +33,53 @@ function resolveDevHostOrigin(): string {
   return Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
 }
 
-const BASE_ORIGIN = resolveDevHostOrigin();
-export const API_URL = `${BASE_ORIGIN}/api`;
+const DEFAULT_ORIGIN = resolveDevHostOrigin();
+let currentBaseOrigin = DEFAULT_ORIGIN;
+export let API_URL = `${currentBaseOrigin}/api`;
 
 export const apiClient = axios.create({
   baseURL: API_URL,
   timeout: 15000,
 });
 
+export async function loadSavedApiUrl(): Promise<string> {
+  try {
+    const saved = await AsyncStorage.getItem('bv_api_url');
+    if (saved && saved.trim()) {
+      const normalized = saved.trim().replace(/\/+$/, '');
+      currentBaseOrigin = normalized.replace(/\/api$/, '');
+      API_URL = normalized.endsWith('/api') ? normalized : `${normalized}/api`;
+      apiClient.defaults.baseURL = API_URL;
+    }
+  } catch (_err) {
+    // Ignore storage read failure
+  }
+  return API_URL;
+}
+
+export async function setCustomApiUrl(url: string): Promise<string> {
+  const trimmed = url.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    await AsyncStorage.removeItem('bv_api_url');
+    currentBaseOrigin = DEFAULT_ORIGIN;
+    API_URL = `${currentBaseOrigin}/api`;
+    apiClient.defaults.baseURL = API_URL;
+    return API_URL;
+  }
+  const normalized = trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+  await AsyncStorage.setItem('bv_api_url', normalized);
+  currentBaseOrigin = normalized.replace(/\/api$/, '');
+  API_URL = normalized;
+  apiClient.defaults.baseURL = API_URL;
+  return API_URL;
+}
+
+loadSavedApiUrl();
+
 apiClient.interceptors.request.use(async (config) => {
+  if (!config.baseURL || config.baseURL !== API_URL) {
+    config.baseURL = API_URL;
+  }
   const token = await AsyncStorage.getItem('bv_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -51,7 +88,7 @@ apiClient.interceptors.request.use(async (config) => {
 });
 
 export function createSocketConnection(token?: string): Socket {
-  return io(BASE_ORIGIN, {
+  return io(currentBaseOrigin, {
     auth: { token: token || '' },
     transports: ['websocket', 'polling'],
   });

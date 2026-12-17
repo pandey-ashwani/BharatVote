@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Candidate, User, VoterProfile } from '../types';
-import { mobileApi } from '../services/api';
+import { mobileApi, loadSavedApiUrl } from '../services/api';
 
 interface AuthContextValue {
   user: User | null;
@@ -29,6 +29,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const bootstrap = async () => {
     try {
+      await loadSavedApiUrl();
       const [storedToken, seenOnboarding] = await Promise.all([
         AsyncStorage.getItem('bv_token'),
         AsyncStorage.getItem('bv_onboarding_seen'),

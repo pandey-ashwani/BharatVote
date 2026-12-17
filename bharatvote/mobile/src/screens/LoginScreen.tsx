@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,9 +9,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Mail, Lock, Eye, EyeOff } from 'lucide-react-native';
+import { Mail, Lock, Eye, EyeOff, Server } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
-import { API_URL } from '../services/api';
+import { API_URL, loadSavedApiUrl, setCustomApiUrl } from '../services/api';
 import { COLORS, COMMON_STYLES, RADIUS } from '../utils/theme';
 import { TricolorRibbon } from '../components/TricolorBanner';
 import { BharatVoteLogo } from '../components/BharatVoteLogo';
@@ -26,6 +26,19 @@ export const LoginScreen: React.FC<{ navigation: NativeStackNavigationProp<any> 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [serverUrl, setServerUrl] = useState(API_URL);
+
+  useEffect(() => {
+    loadSavedApiUrl().then((url) => setServerUrl(url));
+  }, []);
+
+  const handleSaveServerUrl = async () => {
+    const updated = await setCustomApiUrl(serverUrl);
+    setServerUrl(updated);
+    setShowServerConfig(false);
+    setError('');
+  };
 
   const handleLogin = async () => {
     setError('');
@@ -154,6 +167,29 @@ export const LoginScreen: React.FC<{ navigation: NativeStackNavigationProp<any> 
           </Text>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          onPress={() => setShowServerConfig((prev) => !prev)}
+          style={styles.serverToggle}
+        >
+          <Server size={13} color={COLORS.textMuted} />
+          <Text style={styles.serverToggleTxt}>API Server Settings</Text>
+        </TouchableOpacity>
+
+        {showServerConfig && (
+          <View style={COMMON_STYLES.card}>
+            <Text style={COMMON_STYLES.fieldLabel}>Backend API URL</Text>
+            <TextInput
+              style={COMMON_STYLES.input}
+              autoCapitalize="none"
+              value={serverUrl}
+              onChangeText={setServerUrl}
+              placeholder="https://your-api.onrender.com/api"
+              placeholderTextColor={COLORS.textMuted}
+            />
+            <AppButton label="Save Server URL" variant="outline" onPress={handleSaveServerUrl} />
+          </View>
+        )}
+
         <Text style={styles.notice}>
           Educational demo simulation only · Not an official ECI app
         </Text>
@@ -236,6 +272,18 @@ const styles = StyleSheet.create({
   registerBold: {
     color: COLORS.navy,
     fontWeight: '700',
+  },
+  serverToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 4,
+  },
+  serverToggleTxt: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textMuted,
   },
   notice: {
     fontSize: 11,
