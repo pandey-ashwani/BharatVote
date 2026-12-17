@@ -19,6 +19,12 @@
     },
     "plugins": [
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2cdcc7ab-7f01-40a6-9b39-be5da1c2228a"
+      }
+    },
+    "owner": "ashwani2030"
   }
 }
