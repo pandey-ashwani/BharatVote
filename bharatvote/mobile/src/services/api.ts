@@ -74,6 +74,12 @@ export async function setCustomApiUrl(url: string): Promise<string> {
   return API_URL;
 }
 
+export async function testServerHealth(url: string): Promise<boolean> {
+  const saved = await setCustomApiUrl(url);
+  const res = await axios.get(`${saved}/health`, { timeout: 8000 });
+  return Boolean(res.data?.success);
+}
+
 loadSavedApiUrl();
 
 apiClient.interceptors.request.use(async (config) => {

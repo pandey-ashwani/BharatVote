@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Mail, Lock, Eye, EyeOff, Server } from 'lucide-react-native';
 import { useAuth } from '../context/AuthContext';
-import { API_URL, loadSavedApiUrl, setCustomApiUrl } from '../services/api';
+import { API_URL, loadSavedApiUrl, setCustomApiUrl, testServerHealth } from '../services/api';
 import { COLORS, COMMON_STYLES, RADIUS } from '../utils/theme';
 import { TricolorRibbon } from '../components/TricolorBanner';
 import { BharatVoteLogo } from '../components/BharatVoteLogo';
@@ -28,16 +28,29 @@ export const LoginScreen: React.FC<{ navigation: NativeStackNavigationProp<any> 
   const [error, setError] = useState('');
   const [showServerConfig, setShowServerConfig] = useState(false);
   const [serverUrl, setServerUrl] = useState(API_URL);
+  const [serverStatus, setServerStatus] = useState('');
+  const [testingServer, setTestingServer] = useState(false);
 
   useEffect(() => {
     loadSavedApiUrl().then((url) => setServerUrl(url));
   }, []);
 
   const handleSaveServerUrl = async () => {
-    const updated = await setCustomApiUrl(serverUrl);
-    setServerUrl(updated);
-    setShowServerConfig(false);
-    setError('');
+    setServerStatus('');
+    setTestingServer(true);
+    try {
+      const updated = await setCustomApiUrl(serverUrl);
+      setServerUrl(updated);
+      const ok = await testServerHealth(updated);
+      if (ok) {
+        setServerStatus(`Connected to ${updated}`);
+        setError('');
+      }
+    } catch (_err) {
+      setServerStatus('Saved URL, but server is unreachable from this device.');
+    } finally {
+      setTestingServer(false);
+    }
   };
 
   const handleLogin = async () => {
@@ -183,10 +196,18 @@ export const LoginScreen: React.FC<{ navigation: NativeStackNavigationProp<any> 
               autoCapitalize="none"
               value={serverUrl}
               onChangeText={setServerUrl}
-              placeholder="https://your-api.onrender.com/api"
+              placeholder="http://192.168.1.10:5000/api or https://..."
               placeholderTextColor={COLORS.textMuted}
             />
-            <AppButton label="Save Server URL" variant="outline" onPress={handleSaveServerUrl} />
+            {serverStatus ? (
+              <Text style={styles.serverStatusTxt}>{serverStatus}</Text>
+            ) : null}
+            <AppButton
+              label="Save & Test Connection"
+              variant="outline"
+              loading={testingServer}
+              onPress={handleSaveServerUrl}
+            />
           </View>
         )}
 
@@ -284,6 +305,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: COLORS.textMuted,
+  },
+  serverStatusTxt: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.navy,
   },
   notice: {
     fontSize: 11,
