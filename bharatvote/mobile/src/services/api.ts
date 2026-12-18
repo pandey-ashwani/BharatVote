@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { NativeModules, Platform } from 'react-native';
+import { NativeModules } from 'react-native';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { io, Socket } from 'socket.io-client';
@@ -30,7 +30,7 @@ function resolveDevHostOrigin(): string {
     }
   }
 
-  return Platform.OS === 'android' ? 'http://10.0.2.2:5000' : 'http://localhost:5000';
+  return process.env.EXPO_PUBLIC_API_URL?.replace(/\/api\/?$/, '') || 'https://bharatvote-yufy.onrender.com';
 }
 
 const DEFAULT_ORIGIN = resolveDevHostOrigin();
