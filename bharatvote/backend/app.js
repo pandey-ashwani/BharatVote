@@ -20,6 +20,9 @@ const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 
+// Trust reverse proxy (Render / Railway / Nginx) for accurate rate-limiting
+app.set('trust proxy', 1);
+
 app.use(helmet());
 app.use(
   cors({
@@ -42,6 +45,15 @@ if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));
 }
 app.use('/api', apiLimiter);
+
+app.get('/', (_req, res) => {
+  res.json({
+    success: true,
+    service: 'BharatVote API',
+    status: 'online',
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({
